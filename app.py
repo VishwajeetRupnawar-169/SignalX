@@ -412,7 +412,7 @@ with tab1:
     d3.metric("Confidence", f"{decision['confidence']}%")
 
     # AI-enhanced rationale (#1)
-    ai_rationale = generate_ai_decision_insight(signals, decision, ticker)
+    ai_rationale = generate_ai_decision_insight(signals, decision, ticker, ns)
     
     col_why, col_risk = st.columns([1.5, 1])
     with col_why:
