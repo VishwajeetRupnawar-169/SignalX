@@ -116,7 +116,7 @@ def build_chart(
         template="plotly_dark",
         height=650,
         margin=dict(l=0, r=0, t=10, b=0),
-        xaxis_rangeslider_visible=True,
+        xaxis_rangeslider_visible=False,
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Outfit, sans-serif", color="#8b9bb4"),

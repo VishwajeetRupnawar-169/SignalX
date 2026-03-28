@@ -50,7 +50,7 @@ def _call_llm(messages: list, max_tokens: int = 250, temperature: float = 0.7, r
             raise e
 
 
-def generate_llm_reasoning(signals: dict, decision: dict, ticker: str) -> str:
+def generate_llm_reasoning(signals: dict, decision: dict, ticker: str, persona: str = "Quantitative Analyst") -> str:
     """
     Generate a professional analyst-style reasoning paragraph.
     Falls back to a structured template if HuggingFace is unavailable.
@@ -59,7 +59,7 @@ def generate_llm_reasoning(signals: dict, decision: dict, ticker: str) -> str:
         return _fallback_reasoning(signals, decision, ticker)
 
     try:
-        prompt = f"""You are a senior equity research analyst. Provide a concise (3-4 sentences) 
+        prompt = f"""You are a {persona}. Provide a concise (3-4 sentences) 
 professional reasoning for the following stock analysis. Be specific and data-driven.
 
 Stock: {ticker}
@@ -81,7 +81,7 @@ Write a professional reasoning paragraph that explains WHY this action is recomm
 Focus on the interplay between signals. Do NOT use bullet points."""
 
         return _call_llm([
-            {"role": "system", "content": "You are a senior equity research analyst providing concise, data-driven analysis."},
+            {"role": "system", "content": f"You are a {persona} providing concise, data-driven analysis."},
             {"role": "user", "content": prompt},
         ])
 
@@ -89,7 +89,7 @@ Focus on the interplay between signals. Do NOT use bullet points."""
         return _fallback_reasoning(signals, decision, ticker) + f"\n\n*LLM unavailable: using algorithmic analysis.*"
 
 
-def generate_ai_decision_insight(signals: dict, decision: dict, ticker: str, ns: dict = None) -> str:
+def generate_ai_decision_insight(signals: dict, decision: dict, ticker: str, ns: dict = None, persona: str = "Quantitative Analyst") -> str:
     """
     AI-enhanced decision insight — adds LLM reasoning to the decision engine output.
     Returns a short AI-generated rationale (2-3 sentences), accounting for both technicals and news.
@@ -102,7 +102,7 @@ def generate_ai_decision_insight(signals: dict, decision: dict, ticker: str, ns:
         ns_text = f"News Sentiment: {ns.get('sentiment', 'Neutral')} ({ns.get('summary', '')})"
     
     try:
-        prompt = f"""As a quantitative analyst, provide a 2-sentence actionable rationale for this trade decision:
+        prompt = f"""As a {persona}, provide a 2-sentence actionable rationale for this trade decision:
 
 Ticker: {ticker} | Price: {signals['latest_close']:.2f}
 Signal: {decision['signal']} | Action: {decision['action']}
@@ -113,7 +113,7 @@ Volatility: {signals['volatility_pct']}%
 Synthesize the technical action with the news sentiment. If they contradict (e.g. Bearish trend but Bullish news), explicitly state that price momentum hasn't caught up to fundamentals or vice versa. Be specific. No bullet points."""
 
         return _call_llm([
-            {"role": "system", "content": "You are a quantitative trading strategist resolving technical and fundamental data. Respond with exactly 2-3 concise sentences."},
+            {"role": "system", "content": f"You are a {persona} resolving technical and fundamental data. Respond with exactly 2-3 concise sentences."},
             {"role": "user", "content": prompt},
         ], max_tokens=150, temperature=0.6)
     except:

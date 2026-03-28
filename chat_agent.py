@@ -7,7 +7,7 @@ import streamlit as st
 import json
 from llm_engine import is_llm_available, _call_llm
 
-def render_chat_agent(ticker: str, signals: dict, decision: dict, news_sentiment: dict):
+def render_chat_agent(ticker: str, signals: dict, decision: dict, news_sentiment: dict, persona: str = "Quantitative Analyst"):
     """Renders the interactive chat agent UI."""
     st.markdown("#### 💬 Ask the AI Analyst")
     
@@ -19,15 +19,15 @@ def render_chat_agent(ticker: str, signals: dict, decision: dict, news_sentiment
         """, unsafe_allow_html=True)
         return
 
-    # Reset chat on ticker change
-    session_key = f"chat_history_{ticker}"
-    if "current_chat_ticker" not in st.session_state or st.session_state["current_chat_ticker"] != ticker:
+    # Reset chat on ticker change or persona change
+    session_key = f"chat_history_{ticker}_{persona.replace(' ', '')}"
+    if "current_chat_state" not in st.session_state or st.session_state["current_chat_state"] != f"{ticker}_{persona}":
         st.session_state[session_key] = []
-        st.session_state["current_chat_ticker"] = ticker
+        st.session_state["current_chat_state"] = f"{ticker}_{persona}"
 
     messages = st.session_state[session_key]
 
-    system_prompt = f"""You are SignalX AI, an elite equity research assistant analyzing {ticker}.
+    system_prompt = f"""You are SignalX AI, acting as a {persona}. You are an elite equity research assistant analyzing {ticker}.
     
 LIVE MARKET CONTEXT:
 - Price: {signals['latest_close']:.2f} | Trend: {signals['trend']} | RSI: {signals['rsi']}
@@ -35,7 +35,7 @@ LIVE MARKET CONTEXT:
 - Action: {decision['action']} | Risk: {decision['risk_score']}/100 | Confidence: {decision['confidence']}%
 - News Sentiment: {news_sentiment['sentiment']}
 
-Answer concisely (max 3 sentences). Be data-driven and professional."""
+Answer concisely (max 3 sentences). Match the tone, priorities, and vocabulary of a {persona}. Be data-driven."""
 
     # Chat history display
     chat_container = st.container(height=450, border=True)

@@ -39,6 +39,7 @@ class AnalysisResult:
     explainability_text: str = ""
     chart_fig: Any = None
     agent_log: list = field(default_factory=list)
+    persona: str = "Quantitative Analyst"
     
     def log(self, agent_name: str, status: str, duration_ms: int = 0):
         self.agent_log.append({
@@ -88,10 +89,10 @@ def _run_sentiment_agent(ticker: str, result: AnalysisResult):
 def _run_narrative_agent(ticker: str, result: AnalysisResult):
     """Agent 5: Generates LLM analyst synthesis + explainability text."""
     t0 = time.time()
-    result.reasoning_text = generate_llm_reasoning(result.signals, result.decision, ticker)
+    result.reasoning_text = generate_llm_reasoning(result.signals, result.decision, ticker, persona=result.persona)
     result.explainability_text = generate_explainability_summary(result.signals, result.decision, ticker)
     ms = int((time.time() - t0) * 1000)
-    result.log("🤖 NarrativeAgent", f"Generated {len(result.reasoning_text)} chars", ms)
+    result.log("🤖 NarrativeAgent", f"Generated {len(result.reasoning_text)} chars ({result.persona})", ms)
 
 
 def _run_chart_agent(ticker: str, result: AnalysisResult):
@@ -107,7 +108,7 @@ def _run_chart_agent(ticker: str, result: AnalysisResult):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 @st.cache_data(ttl=300, show_spinner=False)
-def run_full_analysis(_ticker: str) -> dict:
+def run_full_analysis(ticker: str, persona: str = "Quantitative Analyst") -> dict:
     """
     Main orchestrator. Executes agents in dependency order:
     
@@ -117,24 +118,24 @@ def run_full_analysis(_ticker: str) -> dict:
     
     Returns a serializable dict (for Streamlit caching).
     """
-    result = AnalysisResult(ticker=_ticker)
+    result = AnalysisResult(ticker=ticker, persona=persona)
     
     # ── Phase 1: Data Acquisition ─────────────────────────────────────────
-    _run_data_agent(_ticker, result)
+    _run_data_agent(ticker, result)
     
     if result.df is None or result.df.empty:
-        return {"error": True, "ticker": _ticker}
+        return {"error": True, "ticker": ticker}
     
     # ── Phase 2: Signal → Decision (sequential dependency) ────────────────
     _run_signal_agent(result)
-    _run_decision_agent(_ticker, result)
+    _run_decision_agent(ticker, result)
     
     # ── Phase 3: Fan-out parallel agents ──────────────────────────────────
     with ThreadPoolExecutor(max_workers=3) as executor:
         futures = [
-            executor.submit(_run_sentiment_agent, _ticker, result),
-            executor.submit(_run_narrative_agent, _ticker, result),
-            executor.submit(_run_chart_agent, _ticker, result),
+            executor.submit(_run_sentiment_agent, ticker, result),
+            executor.submit(_run_narrative_agent, ticker, result),
+            executor.submit(_run_chart_agent, ticker, result),
         ]
         for f in as_completed(futures):
             try:
@@ -145,7 +146,7 @@ def run_full_analysis(_ticker: str) -> dict:
     # Convert to serializable dict for st.cache_data
     return {
         "error": False,
-        "ticker": _ticker,
+        "ticker": ticker,
         "df": result.df,
         "signals": result.signals,
         "decision": result.decision,

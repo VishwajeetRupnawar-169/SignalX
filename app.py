@@ -5,6 +5,7 @@ Premium Hackathon Build — Multi-Agent Orchestrated Architecture with Llama 3.1
 
 import streamlit as st
 import os
+import socket
 
 from orchestrator import run_full_analysis
 from llm_engine import is_llm_available, generate_ai_decision_insight
@@ -213,24 +214,7 @@ hr {
 .agent-log .agent-status { color: #00e676; }
 .agent-log .agent-time { color: #7d8590; opacity: 0.7; }
 
-/* FIX #5: Expander arrow styling ──────────────────────────────────────── */
-.streamlit-expanderHeader {
-    background: rgba(13, 17, 23, 0.6) !important;
-    border: 1px solid rgba(48, 54, 61, 0.5) !important;
-    border-radius: 10px !important;
-    color: #c9d1d9 !important;
-    font-weight: 600 !important;
-}
-.streamlit-expanderHeader:hover {
-    border-color: rgba(79, 172, 254, 0.3) !important;
-    color: #4facfe !important;
-}
-/* Fix expander arrow icon */
-.streamlit-expanderHeader svg,
-[data-testid="stExpander"] summary svg {
-    fill: #4facfe !important;
-    color: #4facfe !important;
-}
+/* Fix expander styling */
 [data-testid="stExpander"] {
     border: 1px solid rgba(48, 54, 61, 0.4) !important;
     border-radius: 10px !important;
@@ -268,7 +252,10 @@ hr {
 .stAlert { border-radius: 10px !important; }
 
 /* ── Streamlit default overrides ──────────────────────────────────────── */
+header { visibility: hidden !important; height: 0 !important; }
+#MainMenu { visibility: hidden !important; }
 .stDeployButton { display: none !important; }
+.block-container { padding-top: 2rem !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -288,6 +275,14 @@ with st.sidebar:
     
     ticker = st.text_input("Active Ticker", value="RELIANCE.NS", help="Try: AAPL, MSFT, TCS.NS, NVDA")
     
+    # FIX #7: Persona Toggles
+    st.markdown("<p style='color:#7d8590; font-size:0.75rem; margin-bottom:4px;'>AI Persona</p>", unsafe_allow_html=True)
+    selected_persona = st.selectbox(
+        "AI Persona", 
+        ["Quantitative Analyst", "Warren Buffet Value Investor", "High-Frequency Trader", "Retail Retailer Crypto-Bro"], 
+        label_visibility="collapsed"
+    )
+    
     st.markdown("<br>", unsafe_allow_html=True)
     
     # Sidebar status indicators
@@ -305,13 +300,38 @@ with st.sidebar:
     
     st.markdown("""
     <div style='background:rgba(13,17,23,0.4); border:1px solid rgba(48,54,61,0.3); border-radius:10px; padding:14px;'>
-        <p style='color:#7d8590; font-size:0.7rem; text-transform:uppercase; letter-spacing:1.2px; margin:0 0 8px 0; font-weight:700;'>Agents Active</p>
-        <p style='color:#c9d1d9; font-size:0.78rem; margin:0 0 4px 0;'>📊 DataAgent &nbsp; 📡 SignalAgent</p>
-        <p style='color:#c9d1d9; font-size:0.78rem; margin:0 0 4px 0;'>🧠 DecisionAgent &nbsp; 📰 SentimentAgent</p>
-        <p style='color:#c9d1d9; font-size:0.78rem; margin:0;'>🤖 NarrativeAgent &nbsp; 📈 ChartAgent</p>
+        <p style='color:#7d8590; font-size:0.7rem; text-transform:uppercase; letter-spacing:1.2px; margin:0 0 10px 0; font-weight:700;'>Agents Active</p>
+        <div style='display: grid; grid-template-columns: 1fr 1fr; gap: 8px;'>
+            <div style='color:#c9d1d9; font-size:0.8rem;'>📊 Data</div>
+            <div style='color:#c9d1d9; font-size:0.8rem;'>📡 Signal</div>
+            <div style='color:#c9d1d9; font-size:0.8rem;'>🧠 Decision</div>
+            <div style='color:#c9d1d9; font-size:0.8rem;'>📰 Sentiment</div>
+            <div style='color:#c9d1d9; font-size:0.8rem;'>🤖 Narrative</div>
+            <div style='color:#c9d1d9; font-size:0.8rem;'>📈 Chart</div>
+        </div>
     </div>
     """, unsafe_allow_html=True)
     
+    st.markdown("<br>", unsafe_allow_html=True)
+    
+    # FIX #8: Local QR Code generator for mobile demo
+    with st.expander("📱 Mobile Network Demo"):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            local_ip = s.getsockname()[0]
+            s.close()
+            demo_url = f"http://{local_ip}:8501"
+            qr_api_url = f"https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={demo_url}"
+            st.markdown(f"""
+            <div style='text-align:center;'>
+                <img src='{qr_api_url}' width='150' style='border-radius:10px; border:2px solid #4facfe; padding:4px;'/>
+                <p style='color:#7d8590; font-size:0.75rem; margin-top:8px;'>Scan to open on your phone<br><strong style='color:#c9d1d9;'>{demo_url}</strong></p>
+            </div>
+            """, unsafe_allow_html=True)
+        except Exception:
+            st.caption("Connect to a network to unlock mobile demo.")
+
     st.markdown("<br>", unsafe_allow_html=True)
     st.caption("Built for Hackathon 2026 · Powered by Llama 3.1")
 
@@ -337,7 +357,7 @@ with tab1:
 
     # ── Run Multi-Agent Orchestrator ──────────────────────────────────────
     with st.spinner(f"Deploying 6 AI agents on {ticker}..."):
-        result = run_full_analysis(ticker)
+        result = run_full_analysis(ticker, selected_persona)
     
     if result.get("error"):
         st.error(f"No data found for **{ticker}**. Check the ticker symbol and try again.")
@@ -367,16 +387,17 @@ with tab1:
     
     st.plotly_chart(chart_fig, use_container_width=True, config={'displayModeBar': False})
 
-    # ── Backtest result banner ────────────────────────────────────────────
+    # ── Interactive Backtest ────────────────────────────────────────────
     b_res = signals.get("backtest_result", {})
     if b_res.get("found"):
-        b_color = "#00e676" if b_res.get("return_pct", 0) > 0 else "#ff6b35"
-        st.markdown(f"""
-        <div style='background:rgba(13,17,23,0.7); padding:10px 18px; border-radius:8px;
-                    border-left:3px solid {b_color}; margin-bottom:1rem; font-size:0.88rem; color:#c9d1d9;'>
-            {b_res['message']}
-        </div>
-        """, unsafe_allow_html=True)
+        if st.button("▶️ Run Historical Backtest on this Setup", type="primary"):
+            b_color = "#00e676" if b_res.get("return_pct", 0) > 0 else "#ff6b35"
+            st.markdown(f"""
+            <div style='background:rgba(13,17,23,0.7); padding:12px 20px; border-radius:10px;
+                        border-left:4px solid {b_color}; margin:0.5rem 0 1rem 0; font-size:0.95rem; color:#c9d1d9;'>
+                {b_res['message']}
+            </div>
+            """, unsafe_allow_html=True)
 
     # ══════════════════════════════════════════════════════════════════════
     # SECTION 2: Technical Metrics
@@ -412,7 +433,7 @@ with tab1:
     d3.metric("Confidence", f"{decision['confidence']}%")
 
     # AI-enhanced rationale (#1)
-    ai_rationale = generate_ai_decision_insight(signals, decision, ticker, ns)
+    ai_rationale = generate_ai_decision_insight(signals, decision, ticker, ns, selected_persona)
     
     col_why, col_risk = st.columns([1.5, 1])
     with col_why:
@@ -482,7 +503,7 @@ with tab1:
             """, unsafe_allow_html=True)
 
     with col_chat:
-        render_chat_agent(ticker, signals, decision, ns)
+        render_chat_agent(ticker, signals, decision, ns, selected_persona)
 
     # ══════════════════════════════════════════════════════════════════════
     # SECTION 6: Exports & Agent Log (Deferred — loads LAST)
