@@ -1,22 +1,83 @@
-# Python
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
-*.egg-info/
-dist/
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
 build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
 
-# Virtual environment
-venv/
-.venv/
-env/
+# PyInstaller / installers
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
 
-# Environment variables
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Translations
+*.mo
+*.pot
+
+# Environments
 .env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
 
-# IDE
+# Streamlit
+.streamlit/
+secrets.toml
+
+# Visual Studio Code & IDEs
 .vscode/
 .idea/
+*.swp
 
-# OS
+# OS Files
 .DS_Store
 Thumbs.db
+desktop.ini
+*~
+
+# SignalX Specific Generated Media & Reports
+*.mp3
+*.wav
+*.pdf
+SignalX_*.pdf
+briefing_temp.mp3
